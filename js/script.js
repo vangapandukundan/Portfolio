@@ -656,6 +656,102 @@ console.log('✨ Portfolio loaded — Kundan V.');
 // ─── Kundan-AI Chatbot Assistant (v2 — Full Upgrade) ─────────
 (function initAiAssistant() {
 
+  // ── Inject AI Assistant DOM on subpages if not present ───────
+  if (!document.getElementById('ai-assistant')) {
+    const wrapper = document.createElement('div');
+    wrapper.id = 'ai-assistant';
+    wrapper.innerHTML = `
+      <div id="ai-btn" role="button" tabindex="0" aria-label="Open AI Assistant">
+        <div class="robot-speech-bubble">Ask Me! 💬</div>
+        <div class="robot-unread-badge" id="robot-unread-badge"></div>
+        <div class="robot-inner">
+          <div class="robot-antenna"><div class="antenna-ball"></div></div>
+          <div class="robot-head">
+            <div class="robot-eye left"><div class="robot-pupil"></div></div>
+            <div class="robot-eye right"><div class="robot-pupil"></div></div>
+            <div class="robot-mouth"></div>
+          </div>
+          <div class="robot-body"><div class="robot-screen">VK</div></div>
+          <div class="robot-arm left"></div>
+          <div class="robot-arm right"></div>
+          <div class="robot-legs">
+            <div class="robot-leg left"></div>
+            <div class="robot-leg right"></div>
+          </div>
+          <div class="robot-boosters">
+            <div class="booster-flame left"></div>
+            <div class="booster-flame right"></div>
+          </div>
+        </div>
+        <div class="robot-shadow"></div>
+      </div>
+
+      <div id="ai-chat-window" class="hidden">
+        <div class="ai-header" id="ai-header">
+          <div class="ai-header-profile">
+            <div class="ai-avatar"><i class="fas fa-robot"></i></div>
+            <div>
+              <div class="ai-name">Kundan AI</div>
+              <div class="ai-status"><span class="status-dot"></span> Online &amp; Ready</div>
+            </div>
+          </div>
+          <div class="ai-header-actions">
+            <button class="ai-hdr-btn" id="ai-tts-btn" title="Voice Output: On" aria-label="Toggle voice output">
+              <i class="fas fa-volume-up"></i>
+            </button>
+            <button class="ai-hdr-btn" id="ai-clear-btn" title="Clear chat" aria-label="Clear chat history">
+              <i class="fas fa-trash-can"></i>
+            </button>
+            <button class="ai-hdr-btn" id="ai-minimize-btn" title="Minimize" aria-label="Minimize chat">
+              <i class="fas fa-minus"></i>
+            </button>
+            <button id="ai-close-btn" aria-label="Close Chat"><i class="fas fa-times"></i></button>
+          </div>
+        </div>
+        <div class="ai-body" id="ai-body">
+          <div class="ai-date-divider"><span>Today</span></div>
+          <div class="ai-msg bot">
+            <div class="ai-msg-content">
+              Hey there! I'm Kundan's virtual helper. Tap the <strong>mic</strong> to talk with me or give voice commands, or type below! 🚀<br><br>
+              Here's what I can help with:
+              <ul>
+                <li>🎙️ <strong>Voice Commands</strong> ("Open projects page", "Go to skills")</li>
+                <li>💻 Explore his projects (like <strong>DevPulse</strong>)</li>
+                <li>⚡ Detail his skills &amp; tech stack</li>
+                <li>🎓 Check out his certifications</li>
+                <li>✉️ Find out how to get in touch</li>
+              </ul>
+              What would you like to know?
+            </div>
+            <div class="ai-msg-time" id="ai-welcome-time"></div>
+          </div>
+        </div>
+        <div class="ai-options" id="ai-options">
+          <button class="ai-opt" data-query="about">About Kundan</button>
+          <button class="ai-opt" data-query="projects">Show Projects</button>
+          <button class="ai-opt" data-query="skills">Technical Skills</button>
+          <button class="ai-opt" data-query="contact">Get in Touch</button>
+        </div>
+        <div class="ai-suggestions" id="ai-suggestions"></div>
+        <div class="ai-voice-bar hidden" id="ai-voice-bar">
+          <div class="voice-wave">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <span class="voice-transcript" id="ai-voice-transcript">Listening... speak a command</span>
+          <button type="button" class="voice-stop-btn" id="ai-voice-stop-btn" aria-label="Stop listening">Stop</button>
+        </div>
+        <form id="ai-form">
+          <button type="button" id="ai-mic-btn" title="Voice Command (Click to Speak)" aria-label="Voice Command">
+            <i class="fas fa-microphone"></i>
+          </button>
+          <input type="text" id="ai-input" placeholder="Ask or tap mic to speak..." autocomplete="off" maxlength="200">
+          <button type="submit" id="ai-send-btn" aria-label="Send Message" disabled><i class="fas fa-paper-plane"></i></button>
+        </form>
+      </div>
+    `;
+    document.body.appendChild(wrapper);
+  }
+
   // ── Element Refs ─────────────────────────────────────────────
   const aiBtn        = document.getElementById('ai-btn');
   const chatWindow   = document.getElementById('ai-chat-window');
@@ -671,6 +767,14 @@ console.log('✨ Portfolio loaded — Kundan V.');
   const suggestionsEl= document.getElementById('ai-suggestions');
   const unreadBadge  = document.getElementById('robot-unread-badge');
   const welcomeTime  = document.getElementById('ai-welcome-time');
+  const micBtn       = document.getElementById('ai-mic-btn');
+  const ttsBtn       = document.getElementById('ai-tts-btn');
+  const voiceBar     = document.getElementById('ai-voice-bar');
+  const voiceTrans   = document.getElementById('ai-voice-transcript');
+  const voiceStopBtn = document.getElementById('ai-voice-stop-btn');
+  const robotInner   = aiBtn ? aiBtn.querySelector('.robot-inner') : null;
+  const speechBubble = aiBtn ? aiBtn.querySelector('.robot-speech-bubble') : null;
+  const aiStatusEl   = chatWindow ? chatWindow.querySelector('.ai-status') : null;
 
   if (!aiBtn || !chatWindow || !chatBody) return;
 
@@ -678,6 +782,17 @@ console.log('✨ Portfolio loaded — Kundan V.');
   let isMinimized = false;
   let unreadCount = 0;
   let isOpen = false;
+  let ttsEnabled = true;
+  let isListening = false;
+  let voiceHandsFree = false;
+  let recognition = null;
+  let isHoveringRobot = false;
+  let roamTimer = null;
+  let activityTimeout = null;
+  let bubbleTimeout = null;
+  let currentRightPx = 0;
+  let currentBottomPx = 0;
+  const defaultBubbleText = speechBubble ? speechBubble.textContent : 'Ask Me! 💬';
 
   // ── Set welcome message timestamp ────────────────────────────
   if (welcomeTime) welcomeTime.textContent = getTimeStr();
@@ -732,6 +847,8 @@ console.log('✨ Portfolio loaded — Kundan V.');
 
   // ── Open / Close ──────────────────────────────────────────────
   function openChat() {
+    stopRoaming();
+    returnRobotHome();
     chatWindow.classList.remove('hidden');
     isOpen = true;
     clearBadge();
@@ -748,7 +865,11 @@ console.log('✨ Portfolio loaded — Kundan V.');
   function closeChat() {
     chatWindow.classList.add('hidden');
     isOpen = false;
+    voiceHandsFree = false;
+    stopListening();
+    stopSpeaking();
     standUp();
+    scheduleNextRoam(1800);
   }
 
   function minimizeChat() {
@@ -766,9 +887,484 @@ console.log('✨ Portfolio loaded — Kundan V.');
     scrollToBottom();
   }
 
-  // ── Robot States ──────────────────────────────────────────────
+  // ── Robot States, Roaming, Boosters & Comedy Activities ────────
+  const activityClasses = [
+    'walking',
+    'boosting',
+    'activity-scanning',
+    'activity-jumping',
+    'activity-dancing',
+    'activity-napping',
+    'activity-waving',
+    'activity-misfire',
+    'activity-spin',
+    'activity-glitch',
+    'activity-flex',
+  ];
+
+  function clearActivities() {
+    aiBtn.classList.remove(...activityClasses);
+  }
+
+  function showRobotBubble(text, duration = 2600) {
+    if (!speechBubble) return;
+    clearTimeout(bubbleTimeout);
+    speechBubble.textContent = text;
+    speechBubble.classList.add('auto-show');
+    bubbleTimeout = setTimeout(() => {
+      speechBubble.classList.remove('auto-show');
+      speechBubble.textContent = defaultBubbleText;
+    }, duration);
+  }
+
+  function returnRobotHome() {
+    clearActivities();
+    if (robotInner) robotInner.classList.remove('facing-left');
+    const wasAway = currentRightPx > 10 || currentBottomPx > 10;
+    currentRightPx = 0;
+    currentBottomPx = 0;
+    if (wasAway) {
+      aiBtn.classList.add('boosting');
+      setTimeout(() => aiBtn.classList.remove('boosting'), 1100);
+    }
+    aiBtn.style.right = '0px';
+    aiBtn.style.bottom = '0px';
+  }
+
+  function stopRoaming() {
+    clearTimeout(roamTimer);
+    clearTimeout(activityTimeout);
+    clearActivities();
+  }
+
+  function getMaxRoamPx() {
+    return Math.max(40, window.innerWidth - 105);
+  }
+
+  function getMaxUpPx() {
+    return Math.max(40, window.innerHeight - 150);
+  }
+
+  // ── Collision Avoidance (Boxes, Cards, Forms & Text/Letters) ──
+  const OBSTACLE_SELECTOR = [
+    '.contact-form-wrap', '.contact-info-card', '.pipeline-flow', '.pipeline-display-pane',
+    '.project-featured', '.proj-card', '.stat-chip', '.fact-item', '.about-photo',
+    '.hero-photo-wrap', '.navbar', '.marquee-row', '.avail-badge', '.hero-cta',
+    '.filter-tabs', '.footer-links', '.social-row', '.comp-card', '.skill-bar-item',
+    '.edu-card', '.info-card', '.contact-form-wrap', '.cert-card',
+    'h1', 'h2', 'h3', 'p', '.section-h', '.section-sub', '.section-badge',
+    '.hero-name', '.hero-role', '.hero-bio', '.hero-greeting', '.hero-meta',
+    '.about-text', '.marquee-label', 'footer'
+  ].join(', ');
+
+  function getRobotRect(rightPx, bottomPx, pad = 10) {
+    const r = window.innerWidth - 25 - rightPx;
+    const l = r - 64;
+    const b = window.innerHeight - 25 - bottomPx;
+    const t = b - 90;
+    return { left: l - pad, right: r + pad, top: t - pad, bottom: b + pad };
+  }
+
+  function getObstacleRects() {
+    const els = document.querySelectorAll(OBSTACLE_SELECTOR);
+    const rects = [];
+    const vh = window.innerHeight;
+    const vw = window.innerWidth;
+    for (let i = 0; i < els.length; i++) {
+      const el = els[i];
+      if (el.closest('#ai-assistant')) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) continue;
+      if (rect.bottom < 0 || rect.top > vh || rect.right < 0 || rect.left > vw) continue;
+      rects.push(rect);
+    }
+    return rects;
+  }
+
+  function rectsOverlap(a, b) {
+    return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
+  }
+
+  function hasCollision(rightPx, bottomPx, obstacles) {
+    const robot = getRobotRect(rightPx, bottomPx, 10);
+    for (let i = 0; i < obstacles.length; i++) {
+      if (rectsOverlap(robot, obstacles[i])) return true;
+    }
+    return false;
+  }
+
+  function findNearestSafeSpot(desiredRight, desiredBottom) {
+    const maxR = getMaxRoamPx();
+    const maxB = getMaxUpPx();
+    const clampR = (v) => Math.max(0, Math.min(maxR, Math.round(v)));
+    const clampB = (v) => Math.max(0, Math.min(maxB, Math.round(v)));
+
+    const r0 = clampR(desiredRight);
+    const b0 = clampB(desiredBottom);
+    const obstacles = getObstacleRects();
+
+    if (!hasCollision(r0, b0, obstacles)) {
+      return { right: r0, bottom: b0, dodged: false };
+    }
+
+    // Search outward in expanding rings to park safely beside boxes/letters
+    for (let radius = 36; radius <= 360; radius += 36) {
+      for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 6) {
+        const cr = clampR(r0 + Math.cos(angle) * radius);
+        const cb = clampB(b0 + Math.sin(angle) * radius);
+        if (!hasCollision(cr, cb, obstacles)) {
+          return { right: cr, bottom: cb, dodged: true };
+        }
+      }
+    }
+
+    // Fallback: sample across the whole viewport
+    for (let i = 0; i < 40; i++) {
+      const cr = clampR(Math.random() * maxR);
+      const cb = clampB(Math.random() * maxB);
+      if (!hasCollision(cr, cb, obstacles)) {
+        return { right: cr, bottom: cb, dodged: true };
+      }
+    }
+
+    return { right: 0, bottom: 0, dodged: true };
+  }
+
+  function findRandomSafeSpot() {
+    const maxR = getMaxRoamPx();
+    const maxB = getMaxUpPx();
+    const obstacles = getObstacleRects();
+    for (let i = 0; i < 50; i++) {
+      const cr = Math.round(Math.random() * maxR);
+      const cb = Math.round(Math.random() * maxB);
+      if (!hasCollision(cr, cb, obstacles)) {
+        return { right: cr, bottom: cb };
+      }
+    }
+    return { right: 0, bottom: 0 };
+  }
+
+  function performRandomActivity() {
+    if (isOpen || isHoveringRobot) return;
+    clearActivities();
+
+    const activities = [
+      { cls: 'activity-misfire',  text: 'Oops! Booster misfire! 😅', dur: 2600 },
+      { cls: 'activity-spin',     text: 'Wheee! 360° spin! 🌀',       dur: 2400 },
+      { cls: 'activity-glitch',   text: 'Achoo! System sneeze! 🤧',  dur: 1900 },
+      { cls: 'activity-flex',     text: '100% Python power! 💪',     dur: 2500 },
+      { cls: 'activity-dancing',  text: 'Disco mode activated! 🕺',  dur: 2800 },
+      { cls: 'activity-jumping',  text: 'Boing boing boing! 🎉',     dur: 2200 },
+      { cls: 'activity-scanning', text: 'Hunting for bugs... 🔍',    dur: 2600 },
+      { cls: 'activity-napping',  text: 'Dreaming of GPUs... 💤',    dur: 2800 },
+    ];
+    const act = activities[Math.floor(Math.random() * activities.length)];
+    if (robotInner) robotInner.classList.remove('facing-left');
+    aiBtn.classList.add(act.cls);
+    showRobotBubble(act.text, act.dur);
+
+    activityTimeout = setTimeout(() => {
+      clearActivities();
+      scheduleNextRoam(1500 + Math.random() * 1500);
+    }, act.dur);
+  }
+
+  function flyToCoords(targetRight, targetBottom, bubbleText) {
+    clearTimeout(roamTimer);
+    clearTimeout(activityTimeout);
+    clearActivities();
+
+    const movingLeft = targetRight > currentRightPx;
+    if (robotInner) {
+      robotInner.classList.toggle('facing-left', movingLeft);
+    }
+
+    aiBtn.classList.add('boosting');
+    currentRightPx = targetRight;
+    currentBottomPx = targetBottom;
+    aiBtn.style.right = `${targetRight}px`;
+    aiBtn.style.bottom = `${targetBottom}px`;
+
+    if (bubbleText) showRobotBubble(bubbleText, 2200);
+
+    activityTimeout = setTimeout(() => {
+      aiBtn.classList.remove('boosting');
+      if (robotInner) robotInner.classList.remove('facing-left');
+      if (!isOpen && !isHoveringRobot) {
+        if (Math.random() < 0.55) {
+          performRandomActivity();
+        } else {
+          scheduleNextRoam(2000 + Math.random() * 1500);
+        }
+      }
+    }, 1450);
+  }
+
+  function walkToRandomSpot() {
+    if (isOpen || isHoveringRobot) return;
+    clearActivities();
+
+    const safe = findRandomSafeSpot();
+    const targetRight = safe.right;
+    const targetBottom = safe.bottom;
+
+    // If the safe spot is elevated above the floor, fire boosters to fly there
+    if (targetBottom > 18 || Math.random() < 0.45) {
+      const quips = ['Booster check! 🚀', 'Exploring the portfolio! 🔍', 'Going up! ⬆️', 'Dodging boxes like a pro! 😎'];
+      flyToCoords(targetRight, targetBottom, quips[Math.floor(Math.random() * quips.length)]);
+      return;
+    }
+
+    const movingLeft = targetRight > currentRightPx;
+    if (robotInner) {
+      robotInner.classList.toggle('facing-left', movingLeft);
+    }
+
+    aiBtn.classList.add('walking');
+    currentRightPx = targetRight;
+    currentBottomPx = 0;
+    aiBtn.style.right = `${targetRight}px`;
+    aiBtn.style.bottom = '0px';
+
+    activityTimeout = setTimeout(() => {
+      aiBtn.classList.remove('walking');
+      if (robotInner) robotInner.classList.remove('facing-left');
+      if (!isOpen && !isHoveringRobot && Math.random() < 0.75) {
+        performRandomActivity();
+      } else {
+        scheduleNextRoam(1600 + Math.random() * 1500);
+      }
+    }, 1600);
+  }
+
+  function scheduleNextRoam(delay = 2500) {
+    clearTimeout(roamTimer);
+    if (isOpen || isHoveringRobot) return;
+    roamTimer = setTimeout(() => {
+      if (isOpen || isHoveringRobot) return;
+      if (Math.random() < 0.6) walkToRandomSpot();
+      else performRandomActivity();
+    }, delay);
+  }
+
+  // Dodge out of the way if scrolling puts a box or text underneath the robot
+  let scrollDodgeTimer = null;
+  window.addEventListener('scroll', () => {
+    if (isOpen || isHoveringRobot) return;
+    clearTimeout(scrollDodgeTimer);
+    scrollDodgeTimer = setTimeout(() => {
+      if (isOpen || isHoveringRobot) return;
+      const obstacles = getObstacleRects();
+      if (hasCollision(currentRightPx, currentBottomPx, obstacles)) {
+        const safe = findNearestSafeSpot(currentRightPx, currentBottomPx);
+        flyToCoords(safe.right, safe.bottom, 'Whoa, dodging a box! 💨');
+      }
+    }, 180);
+  }, { passive: true });
+
+  // Click anywhere on empty screen to make the robot fire boosters & fly near there (without colliding!)
+  document.addEventListener('click', (e) => {
+    if (isOpen) return;
+    if (e.target.closest('#ai-assistant')) return;
+    if (e.target.closest('a, button, input, textarea, select, label, .ftab, .proj-card, .project-featured, .pipeline-stage, .theme-menu-container, .hamburger, .mobile-nav, .nav-links')) {
+      return;
+    }
+
+    const desiredRight = window.innerWidth - 25 - e.clientX - 32;
+    const desiredBottom = window.innerHeight - 25 - e.clientY - 45;
+    const safe = findNearestSafeSpot(desiredRight, desiredBottom);
+
+    const movingUp = safe.bottom > currentBottomPx + 20;
+    const movingDown = safe.bottom < currentBottomPx - 20;
+    let quipPool = ['Weeeee! 🚀', 'Turbo mode! 🔥', 'Incoming! 💨', 'Hold my Python! 🐍'];
+    if (safe.dodged) {
+      quipPool = ['Parking safely beside this! 🅿️', 'No colliding with boxes! 😎', 'Safe landing! 🚀'];
+    } else if (movingUp) {
+      quipPool = ['To the moon! 🌕', 'Blast off! 🚀', 'Up, up & away! ⬆️', 'Excuse me, flying through! 😂'];
+    } else if (movingDown) {
+      quipPool = ['Coming in hot! 🔥', 'Brace for impact! 💥', 'Dropping down! ⬇️', 'Landing gear? Optional! 😅'];
+    }
+
+    const quip = quipPool[Math.floor(Math.random() * quipPool.length)];
+    flyToCoords(safe.right, safe.bottom, quip);
+  });
+
+  aiBtn.addEventListener('mouseenter', () => {
+    isHoveringRobot = true;
+    clearTimeout(roamTimer);
+    clearTimeout(activityTimeout);
+    clearActivities();
+    if (robotInner) robotInner.classList.remove('facing-left');
+  });
+
+  aiBtn.addEventListener('mouseleave', () => {
+    isHoveringRobot = false;
+    if (!isOpen) scheduleNextRoam(1800);
+  });
+
+  // Start autonomous roaming shortly after page load
+  scheduleNextRoam(3200);
+
   function sitDown()   { aiBtn.classList.add('sitting'); }
   function standUp()   { aiBtn.classList.remove('sitting'); }
+
+  // ── Voice Synthesis (Text-to-Speech) ──────────────────────────
+  function cleanTextForSpeech(html) {
+    const tmp = document.createElement('div');
+    tmp.innerHTML = html;
+    // Remove link arrows and raw URLs
+    let txt = tmp.textContent || tmp.innerText || '';
+    txt = txt.replace(/↗/g, '')
+             .replace(/https?:\/\/\S+/g, '')
+             .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+             .replace(/\s+/g, ' ')
+             .trim();
+    return txt;
+  }
+
+  function stopSpeaking() {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    aiBtn.classList.remove('speaking');
+  }
+
+  function speakText(html, onDone) {
+    if (!ttsEnabled || !('speechSynthesis' in window)) {
+      if (onDone) onDone();
+      return;
+    }
+    stopSpeaking();
+    const text = cleanTextForSpeech(html);
+    if (!text) {
+      if (onDone) onDone();
+      return;
+    }
+
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1.04;
+    utter.pitch = 1.05;
+
+    const voices = window.speechSynthesis.getVoices();
+    const preferred = voices.find(v => /en/i.test(v.lang) && /google|natural|samantha|aria|zira/i.test(v.name))
+                   || voices.find(v => /en/i.test(v.lang));
+    if (preferred) utter.voice = preferred;
+
+    utter.onstart = () => aiBtn.classList.add('speaking');
+    utter.onend = () => {
+      aiBtn.classList.remove('speaking');
+      if (onDone) onDone();
+    };
+    utter.onerror = () => {
+      aiBtn.classList.remove('speaking');
+      if (onDone) onDone();
+    };
+
+    window.speechSynthesis.speak(utter);
+  }
+
+  // ── Voice Recognition (Speech-to-Text) ────────────────────────
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  function setStatusText(text) {
+    if (!aiStatusEl) return;
+    aiStatusEl.innerHTML = `<span class="status-dot"></span> ${escapeHTML(text)}`;
+  }
+
+  function startListening(handsFree = true) {
+    if (!SpeechRecognition) {
+      showToast('Voice recognition is supported in Chrome, Edge, or Safari.', 'error');
+      return;
+    }
+    if (isListening) {
+      stopListening();
+      return;
+    }
+
+    stopSpeaking();
+    voiceHandsFree = handsFree;
+
+    recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      isListening = true;
+      micBtn?.classList.add('listening');
+      aiBtn.classList.add('listening');
+      voiceBar?.classList.remove('hidden');
+      if (voiceTrans) voiceTrans.textContent = 'Listening... speak a command';
+      setStatusText('Listening...');
+    };
+
+    recognition.onresult = (event) => {
+      let interim = '';
+      let finalStr = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) finalStr += transcript;
+        else interim += transcript;
+      }
+      if (voiceTrans && (interim || finalStr)) {
+        voiceTrans.textContent = finalStr || interim;
+      }
+      if (finalStr.trim()) {
+        stopListening(true);
+        sendMessage(finalStr.trim(), true);
+      }
+    };
+
+    recognition.onerror = (event) => {
+      if (event.error === 'not-allowed') {
+        showToast('Microphone permission denied. Please allow mic access.', 'error');
+        voiceHandsFree = false;
+      }
+      stopListening(true);
+    };
+
+    recognition.onend = () => {
+      isListening = false;
+      micBtn?.classList.remove('listening');
+      aiBtn.classList.remove('listening');
+      voiceBar?.classList.add('hidden');
+      setStatusText('Online & Ready');
+    };
+
+    try {
+      recognition.start();
+    } catch (e) {
+      stopListening(true);
+    }
+  }
+
+  function stopListening(keepHandsFree = false) {
+    if (!keepHandsFree) voiceHandsFree = false;
+    if (recognition && isListening) {
+      try { recognition.stop(); } catch (e) {}
+    }
+    isListening = false;
+    micBtn?.classList.remove('listening');
+    aiBtn.classList.remove('listening');
+    voiceBar?.classList.add('hidden');
+    setStatusText('Online & Ready');
+  }
+
+  micBtn?.addEventListener('click', () => {
+    if (isListening) stopListening(false);
+    else startListening(true);
+  });
+
+  voiceStopBtn?.addEventListener('click', () => stopListening(false));
+
+  ttsBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    ttsEnabled = !ttsEnabled;
+    ttsBtn.classList.toggle('muted', !ttsEnabled);
+    ttsBtn.querySelector('i').className = ttsEnabled ? 'fas fa-volume-up' : 'fas fa-volume-mute';
+    ttsBtn.title = ttsEnabled ? 'Voice Output: On' : 'Voice Output: Off';
+    if (!ttsEnabled) stopSpeaking();
+  });
 
   // ── Event Listeners ──────────────────────────────────────────
   aiBtn.addEventListener('click', () => isOpen ? closeChat() : openChat());
@@ -848,13 +1444,13 @@ console.log('✨ Portfolio loaded — Kundan V.');
     }
   });
 
-  function sendMessage(query) {
+  function sendMessage(query, fromVoice = false) {
     addUserMessage(query);
     chatInput.value = '';
     sendBtn.disabled = true;
     playBeep('send');
     if (optionsEl) optionsEl.style.display = 'none';
-    respondToQuery(query);
+    respondToQuery(query, fromVoice);
   }
 
   // ── Message Rendering ─────────────────────────────────────────
@@ -915,19 +1511,138 @@ console.log('✨ Portfolio loaded — Kundan V.');
   }
 
   // ── Respond to a query ────────────────────────────────────────
-  function respondToQuery(query) {
+  function respondToQuery(query, fromVoice = false) {
     showTypingIndicator();
-    const delay = 700 + Math.random() * 600;
+    const delay = fromVoice ? 400 : 700 + Math.random() * 600;
     setTimeout(() => {
       removeTypingIndicator();
       const { reply, suggestions } = getBotReply(query);
       addBotMessage(reply, suggestions);
+      if (fromVoice || ttsEnabled) {
+        speakText(reply, () => {
+          if (fromVoice && voiceHandsFree && isOpen) {
+            setTimeout(() => {
+              if (voiceHandsFree && isOpen && !isListening) startListening(true);
+            }, 350);
+          }
+        });
+      }
     }, delay);
+  }
+
+  // ── Voice / Navigation Command Handler ────────────────────────
+  function handleActionCommand(q) {
+    // Subpage navigation commands
+    const pageTargets = [
+      { re: /(open|go to|navigate to|show)\s*(the\s*)?(projects|work)\s*page/, url: 'projects.html', label: 'Projects page' },
+      { re: /(open|go to|navigate to|show)\s*(the\s*)?(education|academic)\s*page/, url: 'education.html', label: 'Education page' },
+      { re: /(open|go to|navigate to|show)\s*(the\s*)?(certificates|certifications)\s*page/, url: 'certificates.html', label: 'Certificates page' },
+      { re: /(open|go to|navigate to|show)\s*(the\s*)?(about)\s*page/, url: 'about.html', label: 'About page' },
+      { re: /(open|go to|navigate to|show)\s*(the\s*)?(contact)\s*page/, url: 'contact.html', label: 'Contact page' },
+      { re: /(open|go to|navigate to|show)\s*(the\s*)?(home|main)\s*page/, url: 'index.html', label: 'Home page' },
+    ];
+    for (const page of pageTargets) {
+      if (page.re.test(q)) {
+        setTimeout(() => { window.location.href = page.url; }, 1100);
+        return {
+          reply: `Opening the <strong>${page.label}</strong>! 🚀`,
+          suggestions: [],
+        };
+      }
+    }
+
+    // Scroll to section commands (with fallback to index.html#<id> from subpages)
+    const navTargets = [
+      { re: /(go to|scroll to|show|open)\s*(the\s*)?(home|top)/, id: 'home', label: 'Home section' },
+      { re: /(go to|scroll to|open)\s*(the\s*)?(projects|work)/, id: 'work', label: 'Projects section' },
+      { re: /(go to|scroll to|open)\s*(the\s*)?(certifications|certificates)/, id: 'certifications', label: 'Certifications section' },
+      { re: /(go to|scroll to|open)\s*(the\s*)?(skills|tech stack)/, id: 'skills', label: 'Skills section' },
+      { re: /(go to|scroll to|open)\s*(the\s*)?(about)/, id: 'about', label: 'About section' },
+      { re: /(go to|scroll to|open)\s*(the\s*)?(contact)/, id: 'contact', label: 'Contact section' },
+    ];
+    for (const target of navTargets) {
+      if (target.re.test(q)) {
+        const el = document.getElementById(target.id);
+        if (el) {
+          window.scrollTo({ top: el.offsetTop - 70, behavior: 'smooth' });
+          return {
+            reply: `Scrolling to the <strong>${target.label}</strong>! 📍`,
+            suggestions: [
+              { label: '🚀 Show projects', query: 'projects' },
+              { label: '⚡ View skills', query: 'skills' },
+            ],
+          };
+        } else {
+          setTimeout(() => { window.location.href = `index.html#${target.id}`; }, 1100);
+          return {
+            reply: `Taking you to the <strong>${target.label}</strong> on the homepage! 🚀`,
+            suggestions: [],
+          };
+        }
+      }
+    }
+
+    // Theme color switching
+    const themeMatch = q.match(/(?:theme|color|switch to|change to)\s*(gold|purple|indigo|pink|green|emerald|blue)/);
+    if (themeMatch) {
+      const alias = { indigo: 'purple', emerald: 'green' };
+      const color = alias[themeMatch[1]] || themeMatch[1];
+      const opt = document.querySelector(`.theme-opt-color[data-color="${color}"]`);
+      if (opt) {
+        opt.click();
+        return {
+          reply: `Switched the portfolio accent theme to <strong>${color}</strong>! 🎨`,
+          suggestions: [
+            { label: '🚀 Show projects', query: 'projects' },
+            { label: '📞 Contact', query: 'contact' },
+          ],
+        };
+      }
+    }
+
+    // Download CV / Resume
+    if (/(download|get|open)\s*(the\s*)?(resume|cv)/.test(q)) {
+      const dlBtn = document.getElementById('hire-btn');
+      if (dlBtn) dlBtn.click();
+      return {
+        reply: `Starting your download of <strong>Kundan's Resume (PDF)</strong>! 📄`,
+        suggestions: [
+          { label: '💼 Internships', query: 'experience' },
+          { label: '📞 Contact', query: 'contact' },
+        ],
+      };
+    }
+
+    // Stop listening / Close chat
+    if (/^(stop listening|stop|mute|quiet|be quiet)$/.test(q)) {
+      voiceHandsFree = false;
+      stopListening(false);
+      stopSpeaking();
+      return {
+        reply: `Voice mode paused. Tap the mic anytime you want to talk again! 🎙️`,
+        suggestions: [],
+      };
+    }
+
+    if (/(close chat|bye|goodbye|exit chat)/.test(q)) {
+      voiceHandsFree = false;
+      setTimeout(() => closeChat(), 1400);
+      return {
+        reply: `See you around! I'll be patrolling the portfolio if you need me. 👋`,
+        suggestions: [],
+      };
+    }
+
+    return null;
   }
 
   // ── Bot Brain ─────────────────────────────────────────────────
   function getBotReply(query) {
     const q = query.toLowerCase().trim();
+
+    const actionResult = handleActionCommand(q);
+    if (actionResult) return actionResult;
+
     let reply = '';
     let suggestions = [];
 

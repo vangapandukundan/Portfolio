@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Education — Vangapandu Kundan</title>
+  <meta name="description" content="Education background of Vangapandu Kundan.">
+  <meta name="author" content="Vangapandu Kundan">
+  <link rel="icon" type="image/svg+xml"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23080C14'/><text y='.9em' font-size='58' x='50%25' text-anchor='middle' dy='0.08em' font-family='system-ui' font-weight='900' fill='%23C9A84C'>VK</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .navbar {
+      background: rgba(10, 10, 10, 0.95);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .page-hero {
+      padding: 140px 40px 80px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .page-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(124, 111, 247, 0.12) 0%, transparent 65%);
+    }
+
+    .page-content {
+      position: relative;
+      z-index: 1;
+    }
+
+    /* 3D Education Cards CSS */
+    .edu-container {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 40px;
+      padding: 20px 40px 80px;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .edu-card {
+      background-color: transparent;
+      width: 350px;
+      height: 400px;
+      perspective: 1000px;
+      /* 3D effect */
+    }
+
+    .edu-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      text-align: center;
+      transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      transform-style: preserve-3d;
+      box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+      border-radius: 20px;
+    }
+
+    .edu-card:hover .edu-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .edu-card-front,
+    .edu-card-back {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      -webkit-backface-visibility: hidden;
+      backface-visibility: hidden;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 30px;
+      box-sizing: border-box;
+      border: 1px solid var(--border);
+    }
+
+    .edu-card-front {
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+
+    .edu-card-front i {
+      font-size: 60px;
+      color: var(--accent);
+      margin-bottom: 20px;
+      filter: drop-shadow(0 0 15px var(--accent-glow));
+    }
+
+    .edu-card-front h3 {
+      font-size: 24px;
+      margin-bottom: 10px;
+    }
+
+    .edu-card-front .year {
+      font-size: 14px;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.05);
+      padding: 5px 15px;
+      border-radius: 20px;
+      margin-top: 15px;
+    }
+
+    .edu-card-back {
+      background: linear-gradient(135deg, var(--bg-card), var(--bg));
+      color: var(--text-main);
+      transform: rotateY(180deg);
+      border-color: var(--accent);
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .edu-card-back h4 {
+      font-size: 20px;
+      color: var(--accent);
+      margin-bottom: 15px;
+    }
+
+    .edu-card-back p {
+      font-size: 15px;
+      line-height: 1.6;
+      color: var(--text-muted);
+    }
+
+    .edu-card-back .gpa {
+      margin-top: 20px;
+      font-weight: 700;
+      font-size: 18px;
+      color: var(--text-main);
+      background: var(--accent);
+      color: #080C14;
+      padding: 8px 20px;
+      border-radius: 30px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="cursor"></div>
+  <div id="cursor-dot"></div>
+  <div class="nav-backdrop" id="navBackdrop"></div>
+  <nav class="mobile-nav" id="mobileNav">
+    <button class="mobile-close" id="mobileClose"><i class="fas fa-xmark"></i></button>
+    <a href="index.html">Home</a>
+    <a href="projects.html">Projects</a>
+    <a href="certificates.html">Certificates</a>
+    <a href="index.html#skills">Skills</a>
+    <a href="education.html" class="active">Education</a>
+    <a href="about.html">About</a>
+    <a href="contact.html">Contact</a>
+    <a href="files/Vangapandu_Kundan_Resume.pdf" download
+      style="margin-top:20px; background:var(--accent); color:#080C14; padding:13px 20px; border-radius:100px; text-align:center; font-weight:700;">
+      <i class="fas fa-download"></i> Download CV
+    </a>
+  </nav>
+
+  <header class="navbar scrolled" id="navbar">
+    <a href="index.html" class="nav-logo" id="nav-logo">
+      <div class="logo-avatar">VK</div>
+      Vangapandu Kundan
+    </a>
+    <div class="nav-links">
+      <a href="index.html" id="nl-home">Home</a>
+      <a href="projects.html" id="nl-projects">Projects</a>
+      <a href="certificates.html" id="nl-certs">Certificates</a>
+      <a href="index.html#skills" id="nl-skills">Skills</a>
+      <a href="education.html" class="active" id="nl-education">Education</a>
+      <a href="about.html" id="nl-about">About</a>
+      <a href="contact.html" id="nl-contact">Contact</a>
+    </div>
+    <div class="nav-right">
+      <!-- Theme Selector -->
+      <div class="theme-menu-container">
+        <button class="theme-toggle-btn" id="theme-toggle-btn" aria-label="Change Accent Color">
+          <i class="fas fa-palette"></i>
+        </button>
+        <div class="theme-dropdown" id="theme-dropdown">
+          <button class="theme-opt-color gold active" data-color="gold" title="Royal Gold"></button>
+          <button class="theme-opt-color purple" data-color="purple" title="Electric Indigo"></button>
+          <button class="theme-opt-color pink" data-color="pink" title="Cyber Pink"></button>
+          <button class="theme-opt-color green" data-color="green" title="Neon Emerald"></button>
+          <button class="theme-opt-color blue" data-color="blue" title="Sky Blue"></button>
+        </div>
+      </div>
+
+      <a href="files/Vangapandu_Kundan_Resume.pdf" download class="hire-btn" id="hire-btn">
+        <i class="fas fa-download"></i> Download CV
+      </a>
+      <div class="hamburger" id="hamburger" role="button" tabindex="0">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-hero">
+      <div class="page-content">
+        <div class="section-badge" style="justify-content:center; margin-bottom:16px;">
+          <span class="dot"></span> My Journey
+        </div>
+        <h1 class="section-h">Academic <span style="color:var(--accent);">Background</span></h1>
+        <p class="section-sub" style="margin:14px auto 0; text-align:center;">
+          The cards will reveal more details about my education.
+        </p>
+      </div>
+    </div>
+
+    <section class="edu-container">
+      <!-- Card 1 -->
+      <div class="edu-card">
+        <div class="edu-card-inner">
+          <div class="edu-card-front">
+            <i class="fas fa-university"></i>
+            <h3>B.Tech Data Science</h3>
+            <p>GITAM Deemed to be University</p>
+            <div class="year">2023 - 2027</div>
+          </div>
+          <div class="edu-card-back">
+            <h4>Bachelor of Technology</h4>
+            <p>Specializing in Data Science.</p>
+            <div class="gpa">CGPA: 7.82</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 2 -->
+      <div class="edu-card">
+        <div class="edu-card-inner">
+          <div class="edu-card-front">
+            <i class="fas fa-school"></i>
+            <h3>Senior Secondary (XII)</h3>
+            <p>Sri Chaithanya Bhaskar Bhavan</p>
+            <div class="year">2021 - 2023</div>
+          </div>
+          <div class="edu-card-back">
+            <h4>MPC Stream</h4>
+            <p>Intermediate Board of Education.</p>
+            <div class="gpa">Percentage: 67%</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card 3 -->
+      <div class="edu-card">
+        <div class="edu-card-inner">
+          <div class="edu-card-front">
+            <i class="fas fa-graduation-cap"></i>
+            <h3>High School (X)</h3>
+            <p>Nalanda Vidhya Nikethan</p>
+            <div class="year">2016 - 2021</div>
+          </div>
+          <div class="edu-card-back">
+            <h4>CBSE</h4>
+            <p>Foundational studies with a strong baackground on Science and Mathematics.</p>
+            <div class="gpa">Marks : Covid batch </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div style="text-align:center; padding: 40px; color: var(--text-muted); border-top: 1px solid var(--border);">
+      <p>&copy; 2024 Vangapandu Kundan. All rights reserved.</p>
+    </div>
+  </footer>
+
+  <script src="js/script.js"></script>
+</body>
+
+</html>

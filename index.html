@@ -51,6 +51,7 @@
     <a href="#work">Work</a>
     <a href="#certifications">Certifications</a>
     <a href="#skills">Skills</a>
+    <a href="education.html">Education</a>
     <a href="#about">About</a>
     <a href="#contact">Contact</a>
     <a href="files/Vangapandu_Kundan_Resume.pdf" download
@@ -73,6 +74,7 @@
       <a href="#work" id="nl-work">Work</a>
       <a href="#certifications" id="nl-certifications">Certifications</a>
       <a href="#skills" id="nl-skills">Skills</a>
+      <a href="education.html" id="nl-education">Education</a>
       <a href="#about" id="nl-about">About</a>
       <a href="#contact" id="nl-contact">Contact</a>
     </div>
@@ -917,6 +919,10 @@
           <div class="robot-leg left"></div>
           <div class="robot-leg right"></div>
         </div>
+        <div class="robot-boosters">
+          <div class="booster-flame left"></div>
+          <div class="booster-flame right"></div>
+        </div>
       </div>
       <div class="robot-shadow"></div>
     </div>
@@ -932,6 +938,9 @@
           </div>
         </div>
         <div class="ai-header-actions">
+          <button class="ai-hdr-btn" id="ai-tts-btn" title="Voice Output: On" aria-label="Toggle voice output">
+            <i class="fas fa-volume-up"></i>
+          </button>
           <button class="ai-hdr-btn" id="ai-clear-btn" title="Clear chat" aria-label="Clear chat history">
             <i class="fas fa-trash-can"></i>
           </button>
@@ -945,9 +954,10 @@
         <div class="ai-date-divider"><span>Today</span></div>
         <div class="ai-msg bot">
           <div class="ai-msg-content">
-            Hey there! I'm Kundan's virtual helper. Ask me anything about his projects, skills, or how to get in touch! 🚀<br><br>
+            Hey there! I'm Kundan's virtual helper. Tap the <strong>mic</strong> to talk with me or give voice commands, or type below! 🚀<br><br>
             Here's what I can help with:
             <ul>
+              <li>🎙️ <strong>Voice Commands</strong> ("Go to projects", "Change theme to blue")</li>
               <li>💻 Explore his projects (like <strong>DevPulse</strong>)</li>
               <li>⚡ Detail his skills &amp; tech stack</li>
               <li>🎓 Check out his certifications</li>
@@ -965,8 +975,18 @@
         <button class="ai-opt" data-query="contact">Get in Touch</button>
       </div>
       <div class="ai-suggestions" id="ai-suggestions"></div>
+      <div class="ai-voice-bar hidden" id="ai-voice-bar">
+        <div class="voice-wave">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <span class="voice-transcript" id="ai-voice-transcript">Listening... speak a command</span>
+        <button type="button" class="voice-stop-btn" id="ai-voice-stop-btn" aria-label="Stop listening">Stop</button>
+      </div>
       <form id="ai-form">
-        <input type="text" id="ai-input" placeholder="Ask me anything..." autocomplete="off" maxlength="200">
+        <button type="button" id="ai-mic-btn" title="Voice Command (Click to Speak)" aria-label="Voice Command">
+          <i class="fas fa-microphone"></i>
+        </button>
+        <input type="text" id="ai-input" placeholder="Ask or tap mic to speak..." autocomplete="off" maxlength="200">
         <button type="submit" id="ai-send-btn" aria-label="Send Message" disabled><i class="fas fa-paper-plane"></i></button>
       </form>
     </div>
